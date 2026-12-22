@@ -1,0 +1,651 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{enumitem}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=green!45!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\ket}[1]{|#1\rangle}
+\newcommand{\bra}[1]{\langle #1|}
+\newcommand{\braket}[2]{\langle #1 | #2 \rangle}
+\newcommand{\ketbra}[2]{|#1\rangle\langle #2|}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\id}{\mathrm{id}}
+\newcommand{\cE}{\mathcal{E}}
+\newcommand{\cS}{\mathcal{S}}
+\newcommand{\cN}{\mathcal{N}}
+\newcommand{\cH}{\mathcal{H}}
+\newcommand{\cP}{\mathcal{P}}
+\newcommand{\cM}{\mathcal{M}}
+\newcommand{\bC}{\mathbb{C}}
+\newcommand{\bR}{\mathbb{R}}
+\newcommand{\bQ}{\mathbb{Q}}
+
+\title{\textbf{Positive Unassisted Private Capacity from a PPT\\ Entanglement-Breaking Quantum SWITCH}}
+\author{BrightBurrow Labs\\
+\small\url{https://brightburrowlabs.com} \quad\textbar\quad \texttt{support@brightburrow.org}}
+\date{December 22, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+When two independent uses of a single entanglement-breaking (EB) channel $\cE : M_d(\bC) \to M_d(\bC)$ are placed in a coherent superposition of causal orders via the quantum SWITCH with control initialized in $\ket{+}_C$ and Bob receiving both target $B$ and control $C$, can the resulting unconditional channel $\cS_{\cE,+}$ have positive partial transpose (PPT) across $R : BC$ while still attaining strictly positive unassisted private classical capacity $P(\cS_{\cE,+}) > 0$?
+This question was formulated as Open Problem \texttt{op\_60e7d41045fb107c} in the QIQCOP Zoo, asking for the smallest target dimension $d_{\min}$ with this property (with $d_{\min} = +\infty$ if none exists).
+
+We resolve the finiteness question affirmatively and prove
+\[
+  3 \le d_{\min} \le 63,
+\]
+with explicit constructions existing in every target dimension $d \ge 63$.
+Our construction is a completely elementary, all-real, closed-form family of EB channels of dimension $D = 5d_s + 3$ parameterized by any real Hadamard matrix $H \in \{\pm 1\}^{d_s \times d_s}$, using $10 d_s + 4$ rank-1 Kraus operators.
+Its full-space partial transpose $J(\cS_{\cE,+})^{T_R}$ has a unique off-diagonal interference cycle whose block-diagonalization reduces full-space PPT on all $D^2$ dimensions to a single scalar inequality verified by an exact $4 \times 4$ sum-of-squares identity.
+On an explicit binary orthogonal input ensemble, Bob's projective measurement and Lieb--Ruskai joint convexity of relative entropy yield an exact unconditional lower bound on the single-letter private information $P^{(1)}(\cS_{\cE,+})$ that becomes strictly positive at the sharp Hadamard threshold $d_s = 12$ ($D = 63$, Paley Type-I $H_{12}$), certifying $P(\cS_{\cE,+}) \ge P^{(1)}(\cS_{\cE,+}) > 3.439 \times 10^{-13} > 0$.
+At $d_s = 16$ ($D = 83$, Sylvester $H_{16}$), both Choi matrices $J(\cE)$ and $J(\cS_{\cE,+})$ are strictly rational over $\bQ$ and achieve $P^{(1)}(\cS_{\cE,+}) > 2.109 \times 10^{-10} > 0$.
+Finally, at $d_s = 2$ ($D = 13$, $24$ Kraus operators), the same family yields a PPT EB quantum SWITCH with strictly positive two-way private capacity $P^\leftrightarrow(\cS_{\cE,+}) > 0$ in every dimension $d \ge 13$.
+All Hadamard orthogonalities, the unique-interference graph classification, the $4 \times 4$ PPT sum-of-squares and $2 \times 2$ Schur-complement identities, and exact rational Gibbs-bound capacity certificates for $D \in \{13, 63, 83\}$ are machine-checked in standalone pure Lean~4 (\texttt{v4.33.1}) with zero external dependencies, alongside 80-digit \texttt{mpmath} and full-space dense partial-transpose eigenvalue audits.
+\end{abstract}
+
+\section{Introduction and Main Results}
+\label{sec:intro}
+
+The quantum SWITCH places two quantum channels in a coherent superposition of alternative causal orders~\cite{ESC18,CBB21}.
+Remarkably, switching two independent uses of a single zero-capacity channel can activate both classical and quantum communication~\cite{ESC18,CBB21} as well as private communication~\cite{WFM24}.
+Separately, in quantum cryptography, Horodecki et al.~\cite{HHHO05,HHHO09} discovered that quantum states and channels with positive partial transpose (PPT)---which necessarily have zero quantum capacity and cannot distill pure entanglement---can nevertheless carry strictly positive secret key and unassisted private classical capacity.
+
+Combining these two phenomena, QIQCOP Zoo Open Problem~\texttt{op\_60e7d41045fb107c}~\cite{QIQCOP_op60e7} asks for the smallest target dimension $d_{\min}$ (taking $d_{\min} = +\infty$ if no finite dimension exists) for which there exists a single entanglement-breaking (EB) channel $\cE : M_d(\bC) \to M_d(\bC)$ whose switched channel with control initialized in $\ket{+}_C := (\ket{0}_C + \ket{1}_C)/\sqrt{2}$,
+\begin{equation}
+  \label{eq:switch_def}
+  \cS_{\cE,+}(\rho) := \sum_{a,b} V_{ab} \rho V_{ab}^\dagger,
+  \qquad
+  V_{ab} := \frac{K_a K_b \otimes \ket{0}_C + K_b K_a \otimes \ket{1}_C}{\sqrt{2}},
+\end{equation}
+satisfies both:
+\begin{enumerate}[label=(\roman*),nosep]
+  \item \textbf{Full-space PPT:} The Choi operator $J(\cS_{\cE,+}) = (\id_R \otimes \cS_{\cE,+})(\ketbra{\Omega}{\Omega}_{RA})$ (where $\ket{\Omega} = \sum_{r=0}^{d-1} \ket{r}_R\ket{r}_A$) has positive partial transpose across the bipartition $R : BC$, i.e., $J(\cS_{\cE,+})^{T_R} \succeq 0$, where Bob holds both target output $B$ and control qubit $C$;
+  \item \textbf{Unconditional unassisted private capacity:} $P(\cS_{\cE,+}) > 0$, where the code acts on the unconditional channel~\eqref{eq:switch_def} (including every control outcome, without post-selection or two-way classical communication) and Eve holds the full complementary output $\cS_{\cE,+}^c$.
+\end{enumerate}
+Since any PPT channel has zero quantum capacity, any positive answer exhibits a purely \emph{bound-entangled} indefinite-causal-order superactivation of unassisted private communication from a single entanglement-breaking channel (which in any fixed causal order $\cE \circ \cE$ remains entanglement-breaking and hence has zero private capacity).
+
+It is already noted in~\cite{QIQCOP_op60e7} that $d_{\min} \ge 3$ (Section~\ref{sec:master} recalls the short proof via control-basis block diagonalization and~\cite{HHH96,HSR03}).
+Whether $d_{\min}$ is finite or $+\infty$ remained open.
+In this paper we construct an explicit, elementary, all-real family of EB channels in dimension $D = 5d_s + 3$ (parameterized by any $d_s \times d_s$ real Hadamard matrix $H$) that resolves the finiteness question affirmatively and establishes three main theorems.
+
+\begin{theorem}[Main Result: $3 \le d_{\min} \le 63$]
+\label{thm:D63}
+For every integer target dimension $d \ge 63$, there exists an explicit all-real entanglement-breaking channel $\cE : M_d(\bC) \to M_d(\bC)$ (using $124$ closed-form rank-1 Kraus operators at $d = 63$, constructed from the $12 \times 12$ Paley Type-I Hadamard matrix $H_{12}$) such that $\cS_{\cE,+}$ is PPT across $R : BC$ and its unconditional single-letter private information satisfies
+\begin{equation}
+  P(\cS_{\cE,+}) \;\ge\; P^{(1)}(\cS_{\cE,+}) \;>\; 3.439 \times 10^{-13} \;>\; 0.
+\end{equation}
+Consequently, the minimum target dimension of QIQCOP Zoo \texttt{op\_60e7d41045fb107c} is finite and obeys $3 \le d_{\min} \le 63$.
+\end{theorem}
+
+\begin{theorem}[Exact Rational Choi Realization at $d = 83$]
+\label{thm:D83}
+At $d_s = 16$ ($D = 83$, using the $16 \times 16$ Sylvester Hadamard matrix $H_{16} = H_2^{\otimes 4}$ where $\sqrt{16} = 4 \in \mathbb{Z}$), there exists an explicit entanglement-breaking channel $\cE : M_{83}(\bC) \to M_{83}(\bC)$ ($164$ closed-form rank-1 Kraus operators) whose Choi matrices $J(\cE) \in \bQ^{83^2 \times 83^2}$ and $J(\cS_{\cE,+}) \in \bQ^{(2 \cdot 83^2) \times (2 \cdot 83^2)}$ have strictly rational entries, such that $\cS_{\cE,+}$ is PPT across $R : BC$ and
+\begin{equation}
+  P(\cS_{\cE,+}) \;\ge\; P^{(1)}(\cS_{\cE,+}) \;>\; 2.109 \times 10^{-10} \;>\; 0.
+\end{equation}
+\end{theorem}
+
+\begin{theorem}[Two-Way Private Capacity at $d \ge 13$]
+\label{thm:D13}
+For every integer target dimension $d \ge 13$, the same $D = 5d_s + 3$ family evaluated at $d_s = 2$ ($D = 13$, using $H_2$ and $24$ closed-form rank-1 Kraus operators) yields an all-real entanglement-breaking channel $\cE$ whose switched channel $\cS_{\cE,+}$ is PPT across $R : BC$ and has strictly positive two-way assisted private capacity $P^\leftrightarrow(\cS_{\cE,+}) > 0$ (certified by a $4$-copy advantage-distillation recurrence protocol). In particular, $\cS_{\cE,+}$ is non-entanglement-breaking and non-$2$-extendible despite being PPT.
+\end{theorem}
+
+\begin{table}[t]
+  \centering
+  \caption{Summary of certified dimensional bounds for PPT entanglement-breaking quantum SWITCH channels. All constructions arise from the single unified $D = 5d_s + 3$ Hadamard relay family.}
+  \label{tab:summary}
+  \vspace{4pt}
+  \small
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Target Dim.\ $D$ & Hadamard & Kraus $m$ & Certified Capacity & Verification \\
+    \midrule
+    $d = 2$ & --- & arbitrary & $P^\leftrightarrow = P = 0$ ($d_{\min} \ge 3$) & Analytic~\cite{QIQCOP_op60e7,HHH96,HSR03} \\
+    $D = 13$ ($\forall d \ge 13$) & $H_2$ & $24$ & $P^\leftrightarrow(\cS_{\cE,+}) > 0$ ($n=4$ rec.) & Lean~4, 60-digit $169^2$ \\
+    $D = 63$ ($\forall d \ge 63$) & $H_{12}$ & $124$ & $P^{(1)}(\cS_{\cE,+}) > 3.439 \times 10^{-13}$ & Lean~4, 80-digit, $3969^2$ \\
+    $D = 83$ ($\bQ$ Choi) & $H_{16}$ & $164$ & $P^{(1)}(\cS_{\cE,+}) > 2.109 \times 10^{-10}$ & Lean~4, 80-digit, $6889^2$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:summary} summarizes these results.
+Notice that determining the \emph{exact} value of $d_{\min}$ within the finite range $\{3, 4, \dots, 63\}$ (as well as the exact two-way threshold $d_{\min}^\leftrightarrow \in \{3, \dots, 13\}$) remains an intriguing open problem, which we discuss in Section~\ref{sec:discussion}.
+
+\section{Control-Basis Block Decomposition and Rank-1 Master Identity}
+\label{sec:master}
+
+We begin with two exact structural identities that govern the partial transpose of any switched entanglement-breaking channel.
+
+\begin{proposition}[Control-Basis Block Diagonalization]
+\label{prop:block_diag}
+Let $\cE(\rho) = \sum_{a=1}^m K_a \rho K_a^\dagger$ be any CPTP map on $M_d(\bC)$.
+Rotating the control qubit $C$ to the Hadamard basis $\{\ket{+}_C, \ket{-}_C\}$ yields
+\begin{equation}
+  \label{eq:block_diag}
+  \cS_{\cE,+}(\rho) = \cN_+(\rho) \otimes \ketbra{+}{+}_C + \cN_-(\rho) \otimes \ketbra{-}{-}_C,
+\end{equation}
+where the two completely positive (generally trace-non-increasing) branch maps $\cN_\pm$ are given by
+\begin{equation}
+  \label{eq:Npm}
+  \cN_\pm(\rho) := \sum_{a,b=1}^m W^\pm_{ab} \rho (W^\pm_{ab})^\dagger,
+  \qquad
+  W^\pm_{ab} := \frac{K_a K_b \pm K_b K_a}{2}.
+\end{equation}
+Consequently, $\cS_{\cE,+}$ is PPT across $R : BC$ if and only if both branch Choi operators $J_\pm := (\id_R \otimes \cN_\pm)(\ketbra{\Omega}{\Omega})$ satisfy $J_+^{T_R} \succeq 0$ and $J_-^{T_R} \succeq 0$.
+\end{proposition}
+
+\begin{proof}
+Expanding $\ket{0}_C = (\ket{+} + \ket{-})/\sqrt{2}$ and $\ket{1}_C = (\ket{+} - \ket{-})/\sqrt{2}$ in~\eqref{eq:switch_def} gives $V_{ab} = W^+_{ab} \otimes \ket{+}_C + W^-_{ab} \otimes \ket{-}_C$.
+The $\ketbra{+}{-}_C$ cross-block equals
+\[
+  \sum_{a,b=1}^m W^+_{ab} \rho (W^-_{ab})^\dagger
+  = \frac{1}{4}\sum_{a,b=1}^m \Big(K_a K_b \rho K_b^\dagger K_a^\dagger - K_b K_a \rho K_a^\dagger K_b^\dagger + K_b K_a \rho K_b^\dagger K_a^\dagger - K_a K_b \rho K_a^\dagger K_b^\dagger\Big) = 0,
+\]
+because relabeling $(a,b) \leftrightarrow (b,a)$ cancels the first two terms and the last two terms pairwise.
+Since a local unitary on $C$ preserves PPT across $R : BC$, $J(\cS_{\cE,+})^{T_R} \succeq 0 \iff J_+^{T_R} \succeq 0$ and $J_-^{T_R} \succeq 0$.
+\end{proof}
+
+\begin{remark}[Recovery of $d_{\min} \ge 3$~\cite{QIQCOP_op60e7}]
+For $d = 2$, $J_+$ and $J_-$ are $2 \times 2$ bipartite operators on $\bC^2_R \otimes \bC^2_B$.
+By the Horodecki criterion~\cite{HHH96}, $J_\pm^{T_R} \succeq 0$ implies that $J_+$ and $J_-$ are each separable across $R : B$, so $J(\cS_{\cE,+}) = J_+ \otimes \ketbra{+}{+}_C + J_- \otimes \ketbra{-}{-}_C$ is separable across $R : BC$.
+Hence $\cS_{\cE,+}$ is entanglement-breaking~\cite{HSR03} and satisfies $P^\leftrightarrow(\cS_{\cE,+}) = P(\cS_{\cE,+}) = 0$.
+\end{remark}
+
+\begin{proposition}[Rank-1 Partial-Transpose Master Identity]
+\label{prop:master}
+Suppose $\cE(\rho) = \sum_{a=1}^m K_a \rho K_a^\dagger$ is a real entanglement-breaking channel with rank-1 Kraus operators $K_a = \ketbra{\psi_a}{\phi_a}$ ($\psi_a, \phi_a \in \bR^D$), and define the overlap matrix $C_{ab} := \braket{\phi_a}{\psi_b} \in \bR$.
+Then
+\begin{equation}
+  \label{eq:master}
+  J_\pm^{T_R} = \frac{1}{2}\left(A^{T_R} \pm B^{T_R}\right),
+\end{equation}
+where
+\begin{align}
+  \label{eq:ATR}
+  A^{T_R} &:= \sum_{a,b=1}^m C_{ab}^2 \, \ketbra{\phi_b \otimes \psi_a}{\phi_b \otimes \psi_a} \;\succeq\; 0, \\
+  \label{eq:BTR}
+  B^{T_R} &:= \sum_{a,b=1}^m C_{ab} C_{ba} \, \ketbra{\phi_a \otimes \psi_a}{\phi_b \otimes \psi_b}.
+\end{align}
+\end{proposition}
+
+\begin{proof}
+Expanding~\eqref{eq:Npm} and relabeling $(a,b) \leftrightarrow (b,a)$ gives
+\[
+  \cN_\pm(\rho) = \frac{1}{2}\sum_{a,b} K_a K_b \rho (K_a K_b)^\dagger \;\pm\; \frac{1}{2}\sum_{a,b} K_a K_b \rho (K_b K_a)^\dagger.
+\]
+For any real rank-1 matrices $X = \ketbra{u}{v}$ and $Y = \ketbra{u'}{v'}$, the partial transpose on $R$ of the Choi operator of $\rho \mapsto X \rho Y^\dagger$ is
+\[
+  \sum_{r,s} \ketbra{s}{r}_R \otimes X \ketbra{r}{s} Y^\dagger
+  = \sum_{r,s} \braket{v}{r}\braket{s}{v'} \, \ketbra{s}{r}_R \otimes \ketbra{u}{u'}_B
+  = \ketbra{v' \otimes u}{v \otimes u'}.
+\]
+Since $K_a K_b = C_{ab} \ketbra{\psi_a}{\phi_b}$, applying this identity with $(X,Y) = (K_a K_b, K_a K_b)$ gives~\eqref{eq:ATR}, and applying it with $(X,Y) = (K_a K_b, K_b K_a)$ gives~\eqref{eq:BTR}.
+\end{proof}
+
+Proposition~\ref{prop:master} exposes the entire geometry of PPT switched EB channels:
+\begin{itemize}[nosep]
+  \item Diagonal terms ($a = b$) contribute $\frac{1 \pm 1}{2} C_{aa}^2 \ketbra{\phi_a \otimes \psi_a}{\phi_a \otimes \psi_a} \succeq 0$ automatically.
+  \item Off-diagonal interference terms ($a \neq b$) enter $B^{T_R}$ \emph{if and only if} both $C_{ab} \neq 0$ and $C_{ba} \neq 0$---that is, $(a,b)$ forms a directed $2$-cycle in the transition graph $\supp(\phi_a) \to \supp(\psi_a)$.
+  \item Every directed edge $(a,b)$ with $C_{ab} \neq 0$ and $C_{ba} = 0$ contributes purely positive diagonal weight $\frac{1}{2} C_{ab}^2 \ketbra{\phi_b \otimes \psi_a}{\phi_b \otimes \psi_a}$ to $A^{T_R}$ without creating any interference in $B^{T_R}$.
+\end{itemize}
+
+\section{The \texorpdfstring{$D = 5d_s + 3$}{D = 5d\_s + 3} Hadamard-Twisted Relay Construction}
+\label{sec:construction}
+
+Let $d_s \ge 2$ be any integer admitting a real Hadamard matrix $H \in \{\pm 1\}^{d_s \times d_s}$ ($H H^\mathsf{T} = H^\mathsf{T} H = d_s I_{d_s}$), normalized so that its first row is all $+1$s: $H_{0,j} = 1$ for all $j \in \{0, \dots, d_s - 1\}$.
+Explicitly, we use:
+\begin{itemize}[nosep]
+  \item $H_2 = \begin{psmallmatrix} 1 & 1 \\ 1 & -1 \end{psmallmatrix}$ for $d_s = 2$ ($D = 13$);
+  \item the $12 \times 12$ Paley Type-I Hadamard matrix $H_{12}$~\cite{Paley33} ($H_{0,j} = H_{i,0} = 1$, and for $1 \le i,j \le 11$, $H_{i,j} = +1$ if $(i-j)\bmod 11 \in \{1,3,4,5,9\}$ and $-1$ otherwise) for $d_s = 12$ ($D = 63$);
+  \item the $16 \times 16$ Sylvester matrix $H_{16} = H_2^{\otimes 4}$ for $d_s = 16$ ($D = 83$).
+\end{itemize}
+
+\paragraph{Hilbert-space decomposition.}
+Decompose $\cH = \bC^D$ with $D := 5d_s + 3$ into an orthogonal direct sum of seven subspaces (grouped into four Bob sectors $\cH_{\mathrm{in}}$, $\cH_{\mathrm{mid}}$, $\cH_{\mathrm{out}}$, $\cH_{\mathrm{dump}}$):
+\begin{equation}
+  \label{eq:hilbert_decomp}
+  \cH = \underbrace{\cH_{\mathrm{in},0} \oplus \cH_{\mathrm{in},1}}_{\cH_{\mathrm{in}}\;(2d_s)}
+  \;\oplus\; \underbrace{\cH_{m_1} \oplus \cH_{m_2}}_{\cH_{\mathrm{mid}}\;(d_s + 1)}
+  \;\oplus\; \underbrace{\cH_{\mathrm{out},0} \oplus \cH_{\mathrm{out},1}}_{\cH_{\mathrm{out}}\;(2d_s)}
+  \;\oplus\; \underbrace{\cH_{z_0} \oplus \cH_{z_1}}_{\cH_{\mathrm{dump}}\;(2)},
+\end{equation}
+with orthonormal basis $\{\ket{0,i}_{\mathrm{in}}, \ket{1,j}_{\mathrm{in}}, \ket{m_{1,j}}, \ket{m_2}, \ket{0,j}_{\mathrm{out}}, \ket{1,i}_{\mathrm{out}}, \ket{z_0}, \ket{z_1}\}$ ($0 \le i, j \le d_s - 1$).
+Define the Hadamard-rotated orthonormal bases of $\cH_{m_1}$ and $\cH_{\mathrm{in},0}$:
+\begin{equation}
+  \ket{f_i} := \frac{1}{\sqrt{d_s}} \sum_{j=0}^{d_s - 1} H_{ij} \ket{m_{1,j}},
+  \qquad
+  \ket{u_k} := \frac{1}{\sqrt{d_s}} \sum_{i=0}^{d_s - 1} H_{ki} \ket{0,i}_{\mathrm{in}}
+  \qquad (0 \le i, k \le d_s - 1),
+\end{equation}
+noting that $\ket{u_0} = \frac{1}{\sqrt{d_s}} \sum_{i=0}^{d_s - 1} \ket{0,i}_{\mathrm{in}}$ since $H_{0,i} = 1$.
+
+\paragraph{Parameters.}
+Fix positive scalars $(\lambda, \mu, s, \delta, \kappa)$ (we take $\kappa = 5/4$) and set
+\begin{align}
+  \alpha^2 &:= \frac{\lambda^2 \mu^2 (1 + \delta)}{\sqrt{d_s}}, &
+  \delta_m &:= \kappa \big((1 + \lambda^2) s \mu\big)^2, &
+  \gamma^2 &:= 1 - (1 + \lambda^2) \mu^2 - \delta_m, \nonumber\\
+  a_0 &:= 1 - (1 + \lambda^2) s^2 - \alpha^2, &
+  b_0 &:= (1 + \lambda^2) s \mu, &
+  \mathrm{sch}_0 &:= \delta_m - \frac{b_0^2}{a_0},
+  \label{eq:params}
+\end{align}
+assuming the strict positivity domain
+\begin{equation}
+  \label{eq:domain}
+  \gamma^2 > 0, \qquad a_0 > 0, \qquad \mathrm{sch}_0 > 0.
+\end{equation}
+
+\paragraph{Complete closed-form Kraus operators ($m = 10d_s + 4$ rank-1 operators).}
+Define the channel $\cE(\rho) = \sum_{a=1}^{10d_s+4} K_a \rho K_a^\dagger$ with all-real rank-1 Kraus operators $K_a = \ketbra{\psi_a}{\phi_a}$ grouped into twelve families (see Figure~\ref{fig:overview}(a)):
+\begin{enumerate}[label=\textbf{(\arabic*)},leftmargin=2.2em]
+  \item \emph{Twisted relay pair} ($2d_s$ ops): for $j, i \in \{0, \dots, d_s - 1\}$,
+  \begin{align}
+    P_j &:= \big(\ket{0,j}_{\mathrm{out}} + \lambda \ket{m_2}\big)\big(s \bra{1,j}_{\mathrm{in}} + \mu \bra{m_{1,j}}\big), \\
+    Q_i &:= \big(\ket{1,i}_{\mathrm{out}} + \lambda \ket{f_i}\big)\big(s \bra{0,i}_{\mathrm{in}} + \tfrac{\mu}{\sqrt{d_s}} \bra{m_2}\big).
+  \end{align}
+  \item \emph{Input self-loops} ($2d_s$ ops): $S^{(0)}_i := \alpha \ketbra{0,i}{0,i}_{\mathrm{in}}$ and $S^{(1)}_j := \alpha \ketbra{1,j}{1,j}_{\mathrm{in}}$.
+  \item \emph{Midpoint self-loops} ($d_s + 1$ ops): $L_{1,j} := \gamma \ketbra{m_{1,j}}{m_{1,j}}$ and $L_2 := \gamma \ketbra{m_2}{m_2}$.
+  \item \emph{Key-preserving output dumps and dump self-loops} ($2d_s + 2$ ops):
+  \begin{equation}
+    O_{0,j} := \ketbra{z_1}{0,j}_{\mathrm{out}}, \quad
+    O_{1,i} := \ketbra{z_0}{1,i}_{\mathrm{out}}, \quad
+    Z_0 := \ketbra{z_0}{z_0}, \quad
+    Z_1 := \ketbra{z_1}{z_1}.
+  \end{equation}
+  \item \emph{Closed-form block-diagonal TP completion} ($3d_s + 1$ ops):
+  \begin{align}
+    \mathrm{Rem}_{0,k} &:= \sqrt{a_0}\,\ketbra{z_0}{u_k} \qquad (1 \le k \le d_s - 1), \nonumber\\
+    \mathrm{Rem}_{0,0} &:= \ket{z_0}\!\left(\sqrt{a_0}\,\bra{u_0} - \frac{b_0}{\sqrt{a_0}}\,\bra{m_2}\right), \qquad
+    \mathrm{Rem}_{0,d_s} := \sqrt{\mathrm{sch}_0}\,\ketbra{z_0}{m_2}, \label{eq:rem0}\\
+    \mathrm{Rem}_{1,j,0} &:= \ket{z_1}\!\left(\sqrt{a_0}\,\bra{1,j}_{\mathrm{in}} - \frac{b_0}{\sqrt{a_0}}\,\bra{m_{1,j}}\right), \qquad (0 \le j \le d_s - 1), \nonumber\\
+    \mathrm{Rem}_{1,j,1} &:= \sqrt{\mathrm{sch}_0}\,\ketbra{z_1}{m_{1,j}} \qquad (0 \le j \le d_s - 1). \label{eq:rem1}
+  \end{align}
+\end{enumerate}
+
+\begin{lemma}[Exact CPTP and Entanglement-Breaking Property]
+\label{lem:tp}
+Whenever~\eqref{eq:domain} holds, $\cE$ is a trace-preserving entanglement-breaking channel on $M_D(\bC)$.
+\end{lemma}
+
+\begin{proof}
+Every Kraus operator has rank $1$, so $\cE$ is automatically completely positive and entanglement-breaking~\cite{HSR03}.
+For trace preservation, compute $\sum_a K_a^\dagger K_a$ on each decoupled sector:
+\begin{itemize}[nosep]
+  \item On $\cH_{\mathrm{out}}$: $\sum_j O_{0,j}^\dagger O_{0,j} + \sum_i O_{1,i}^\dagger O_{1,i} = \Pi_{\mathrm{out}}$.
+  \item On $\cH_{\mathrm{dump}}$: $Z_0^\dagger Z_0 + Z_1^\dagger Z_1 = \Pi_{\mathrm{dump}}$.
+  \item On $\cH_{\mathrm{in},0} \oplus \cH_{m_2}$: using $\|\psi_{Q_i}\|^2 = 1 + \lambda^2$, the operators $\{Q_i, S^{(0)}_i, L_2\}$ sum to
+  \[
+    \big((1+\lambda^2)s^2 + \alpha^2\big)\Pi_{\mathrm{in},0}
+    + \big((1+\lambda^2)\mu^2 + \gamma^2\big)\ketbra{m_2}{m_2}
+    + b_0\big(\ketbra{u_0}{m_2} + \ketbra{m_2}{u_0}\big).
+  \]
+  Subtracting from $\Pi_{\mathrm{in},0} + \ketbra{m_2}{m_2}$ yields
+  $a_0 \sum_{k=1}^{d_s-1} \ketbra{u_k}{u_k} + \big[a_0 \ketbra{u_0}{u_0} - b_0(\ketbra{u_0}{m_2}+\ketbra{m_2}{u_0}) + \delta_m \ketbra{m_2}{m_2}\big]$.
+  By the exact $2 \times 2$ Cholesky identity $a_0 x^2 - 2 b_0 xy + \delta_m y^2 = (\sqrt{a_0}\,x - \frac{b_0}{\sqrt{a_0}} y)^2 + \mathrm{sch}_0\,y^2$, this equals $\sum_{k=0}^{d_s} \mathrm{Rem}_{0,k}^\dagger \mathrm{Rem}_{0,k}$ identically.
+  \item On $\cH_{\mathrm{in},1} \oplus \cH_{m_1}$: $\{P_j, S^{(1)}_j, L_{1,j}\}$ decouple into $d_s$ identical $2 \times 2$ blocks on $\operatorname{span}\{\ket{1,j}_{\mathrm{in}}, \ket{m_{1,j}}\}$, whose complement is $a_0 \ketbra{1,j}{1,j}_{\mathrm{in}} - b_0(\ketbra{1,j}{m_{1,j}}+\ketbra{m_{1,j}}{1,j}) + \delta_m \ketbra{m_{1,j}}{m_{1,j}} = \sum_{\nu=0}^1 \mathrm{Rem}_{1,j,\nu}^\dagger \mathrm{Rem}_{1,j,\nu}$ identically.
+\end{itemize}
+Summing all sectors gives $\sum_{a=1}^{10d_s+4} K_a^\dagger K_a = I_D$.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_ppt_switch_overview.pdf}
+  \caption{\textbf{(a)} Subspace transition graph of the $D = 5d_s + 3$ Hadamard-twisted relay channel $\cE$. Every transition outside the red cycle $\cH_{m_1} \leftrightarrow \cH_{m_2}$ is strictly acyclic (or a disjoint diagonal self-loop), isolating $\{P_j, Q_i\}$ as the unique off-diagonal interfering family in $B^{T_R}$. \textbf{(b)} Exact output-sector normalized private rate $g(d_s) = 1 - (1 + d_s^{-1/2}) h_2(\frac{1}{1+\sqrt{d_s}})$ crossing zero at $d_s^* \approx 11.584$, selecting $d_s = 12$ ($D = 63$, $H_{12}$) as the sharp unassisted threshold and $d_s = 16$ ($D = 83$, $H_{16}$) as the exact-rational Choi realization. \textbf{(c)} Certified sector budget showing $|\Delta_{\mathrm{mid}}|$ and $|\Delta_{\mathrm{dump}}|$ suppressed well below $+\Delta_{\mathrm{out}}$.}
+  \label{fig:overview}
+\end{figure}
+
+\section{Exact Algebraic Proof of Full-Space PPT}
+\label{sec:ppt}
+
+\begin{lemma}[Unique Off-Diagonal Interference]
+\label{lem:unique_interference}
+For the channel $\cE$ of Section~\ref{sec:construction}, every pair of distinct Kraus operators $(K_a, K_b)$ ($a \neq b$) with $C_{ab} C_{ba} \neq 0$ belongs to $\{P_j, Q_i\}$ ($0 \le i,j \le d_s - 1$).
+\end{lemma}
+
+\begin{proof}
+Inspect the input and output supports $(\supp\phi_a, \supp\psi_a)$ of all twelve Kraus families (also machine-verified exhaustively in Lean~4, theorem \texttt{unique\_cross\_family\_interference}):
+\begin{itemize}[nosep]
+  \item $O_0, O_1, \mathrm{Rem}_0, \mathrm{Rem}_1, Z_0, Z_1$ have $\supp\psi \subseteq \cH_{\mathrm{dump}}$. Only $Z_0, Z_1$ have $\phi$ overlapping $\cH_{\mathrm{dump}}$, and $\braket{\phi_b}{z_x} = 0$ for all $b \neq Z_x$, so none of these can participate in any off-diagonal pair with $C_{ab} C_{ba} \neq 0$.
+  \item $S^{(0)}_i, S^{(1)}_j$ have $\supp\psi \subseteq \cH_{\mathrm{in}}$, which no other family's $\psi$ enters, so $C_{S,b} = 0$ for all $b \neq S$.
+  \item $L_{1,j}$ has $\braket{m_{1,j}}{\psi_b} \neq 0$ only for $b \in \{L_{1,j}, Q_i\}$, but $C_{Q_i, L_{1,j}} = \braket{\phi_{Q_i}}{\gamma m_{1,j}} = 0$. Symmetrically, $L_2$ has $\braket{m_2}{\psi_b} \neq 0$ only for $b \in \{L_2, P_j\}$, but $C_{P_j, L_2} = 0$.
+  \item Within $P$ and within $Q$, $C_{P_j, P_{j'}} = 0$ and $C_{Q_i, Q_{i'}} = 0$ identically.
+\end{itemize}
+Hence $\{P_j, Q_i\}$ is the sole off-diagonal interfering family.
+\end{proof}
+
+\begin{theorem}[Single-Inequality Full-Space PPT Criterion]
+\label{thm:ppt}
+Assume~\eqref{eq:domain} holds.
+If the parameters satisfy the single scalar inequality
+\begin{equation}
+  \label{eq:ppt_cond}
+  \frac{1}{1 + \delta} + \frac{\lambda^2 \mu^2}{\gamma^2 \sqrt{d_s}} \;\le\; 1,
+\end{equation}
+then $J_+^{T_R} \succeq 0$ and $J_-^{T_R} \succeq 0$ on the entire $D^2$-dimensional space $\cH_R \otimes \cH_B$; that is, $\cS_{\cE,+}$ is PPT across $R : BC$.
+\end{theorem}
+
+\begin{proof}
+By Proposition~\ref{prop:master} and Lemma~\ref{lem:unique_interference}, every diagonal term ($a = b$) contributes $\frac{1 \pm 1}{2} C_{aa}^2 \ketbra{\phi_a \otimes \psi_a}{\phi_a \otimes \psi_a} \succeq 0$ to $J_\pm^{T_R}$, and every off-diagonal term ($a \neq b$) outside $\{P_j, Q_i\}$ has $C_{ab} C_{ba} = 0$ and hence contributes $\frac{1}{2} C_{ab}^2 \ketbra{\phi_b \otimes \psi_a}{\phi_b \otimes \psi_a} \succeq 0$.
+Retaining in $A^{T_R}$ only the four non-interfering directed families $(P_j, S^{(1)}_j)$, $(P_j, L_{1,j})$, $(Q_i, S^{(0)}_i)$, and $(Q_i, L_2)$ (all of which satisfy $C_{ba} = 0$), and keeping the entire off-diagonal interference of $\{P_j, Q_i\}$ in $B^{T_R}$, we obtain the operator inequality
+\begin{equation}
+  J_\pm^{T_R} \;\succeq\; M_{\mathrm{diag}} \;\pm\; M_{\mathrm{off}}.
+\end{equation}
+
+Define the $4d_s$ vectors in $\cH_R \otimes \cH_B$ ($0 \le j, i \le d_s - 1$):
+\begin{align}
+  \hat{u}_1(j) &:= \frac{\ket{1,j}_{\mathrm{in}} \otimes \ket{\psi_{P_j}}}{\sqrt{1+\lambda^2}}, &
+  \hat{u}_2(j) &:= \frac{\ket{m_{1,j}} \otimes \ket{\psi_{P_j}}}{\sqrt{1+\lambda^2}}, \nonumber\\
+  \hat{v}_1(i) &:= \frac{\ket{0,i}_{\mathrm{in}} \otimes \ket{\psi_{Q_i}}}{\sqrt{1+\lambda^2}}, &
+  \hat{v}_2(i) &:= \frac{\ket{m_2} \otimes \ket{\psi_{Q_i}}}{\sqrt{1+\lambda^2}}.
+\end{align}
+Because $\cH_{\mathrm{in},1}, \cH_{m_1}, \cH_{\mathrm{in},0}, \cH_{m_2}$ are pairwise orthogonal, $\|\psi_{P_j}\|^2 = \|\psi_{Q_i}\|^2 = 1 + \lambda^2$, and $\braket{\psi_{Q_i}}{\psi_{Q_{i'}}} = \delta_{ii'} + \lambda^2 \braket{f_i}{f_{i'}} = (1+\lambda^2)\delta_{ii'}$ (by orthogonality of $H$), these $4d_s$ vectors form an exact orthonormal set.
+In this orthonormal set:
+\begin{itemize}[nosep]
+  \item The four retained families give $C_{P_j, S^{(1)}_j} = s\alpha$, $C_{P_j, L_{1,j}} = \mu\gamma$, $C_{Q_i, S^{(0)}_i} = s\alpha$, $C_{Q_i, L_2} = \mu\gamma/\sqrt{d_s}$, so
+  \begin{align*}
+    \frac{M_{\mathrm{diag}}}{1+\lambda^2}
+    &= \sum_{j=0}^{d_s-1}\!\left(\frac{s^2\alpha^2}{2}\ketbra{\hat{u}_1(j)}{\hat{u}_1(j)} + \frac{\mu^2\gamma^2}{2}\ketbra{\hat{u}_2(j)}{\hat{u}_2(j)}\right) \\
+    &\quad + \sum_{i=0}^{d_s-1}\!\left(\frac{s^2\alpha^2}{2}\ketbra{\hat{v}_1(i)}{\hat{v}_1(i)} + \frac{\mu^2\gamma^2}{2 d_s}\ketbra{\hat{v}_2(i)}{\hat{v}_2(i)}\right).
+  \end{align*}
+  \item For $\{P_j, Q_i\}$, we have $C_{P_j, Q_i} = \frac{\lambda\mu}{\sqrt{d_s}} H_{ij}$ and $C_{Q_i, P_j} = \frac{\lambda\mu}{\sqrt{d_s}}$, so $\frac{1}{2} C_{P_j, Q_i} C_{Q_i, P_j} = c\,U_{ij}$, where $c := \frac{\lambda^2 \mu^2}{2\sqrt{d_s}}$ and $U_{ij} := H_{ij}/\sqrt{d_s}$ is an orthogonal matrix ($U^\mathsf{T} U = U U^\mathsf{T} = I_{d_s}$).
+  Moreover, $\ket{\phi_{P_j}\otimes \psi_{P_j}} = \sqrt{1+\lambda^2}\big(s\ket{\hat{u}_1(j)} + \mu\ket{\hat{u}_2(j)}\big)$ and $\ket{\phi_{Q_i}\otimes \psi_{Q_i}} = \sqrt{1+\lambda^2}\big(s\ket{\hat{v}_1(i)} + \frac{\mu}{\sqrt{d_s}}\ket{\hat{v}_2(i)}\big)$.
+\end{itemize}
+Passing to the rotated orthonormal vectors $\ket{\tilde{v}_k(j)} := \sum_{i=0}^{d_s-1} U_{ij} \ket{\hat{v}_k(i)}$ ($k \in \{1,2\}$) leaves $\sum_i \ketbra{\hat{v}_k(i)}{\hat{v}_k(i)} = \sum_j \ketbra{\tilde{v}_k(j)}{\tilde{v}_k(j)}$ invariant and decomposes $M_{\mathrm{diag}} \pm M_{\mathrm{off}}$ into $d_s$ identical, mutually orthogonal $4 \times 4$ real symmetric blocks:
+\begin{equation}
+  M_{\mathrm{diag}} \pm M_{\mathrm{off}} = (1+\lambda^2)\bigoplus_{j=0}^{d_s-1} B_\pm,
+  \qquad
+  B_\pm = \diag(d_1, d_2, e_1, e_2) \pm c \begin{pmatrix} 0 & \mathbf{a}\mathbf{b}^\mathsf{T} \\ \mathbf{b}\mathbf{a}^\mathsf{T} & 0 \end{pmatrix},
+\end{equation}
+with $d_1 = e_1 = \frac{1}{2}s^2\alpha^2$, $d_2 = \frac{1}{2}\mu^2\gamma^2$, $e_2 = \frac{1}{2d_s}\mu^2\gamma^2$, $\mathbf{a} = (s, \mu)^\mathsf{T}$, and $\mathbf{b} = (s, \mu/\sqrt{d_s})^\mathsf{T}$.
+
+Observe that
+\begin{equation}
+  A := \frac{a_1^2}{d_1} + \frac{a_2^2}{d_2} = \frac{2}{\alpha^2} + \frac{2}{\gamma^2}
+  = \frac{b_1^2}{e_1} + \frac{b_2^2}{e_2}.
+\end{equation}
+For any real vector $(x_1, x_2, y_1, y_2)^\mathsf{T} \in \bR^4$ and either sign $\sigma \in \{+1, -1\}$, letting $X := a_1 x_1 + a_2 x_2$ and $Y := b_1 y_1 + b_2 y_2$, Lagrange's identity yields the exact sum-of-squares decomposition (formalized in Lean~4 as \texttt{ppt\_4x4\_sos\_identity} and \texttt{ppt\_4x4\_nonneg}):
+\begin{align}
+  \label{eq:sos4}
+  d_1 x_1^2 + d_2 x_2^2 + e_1 y_1^2 + e_2 y_2^2 + 2\sigma c X Y
+  &= (1 - c A)(d_1 x_1^2 + d_2 x_2^2 + e_1 y_1^2 + e_2 y_2^2)
+  + c (X + \sigma Y)^2 \nonumber\\
+  &\quad + \frac{c (a_2 d_1 x_1 - a_1 d_2 x_2)^2}{d_1 d_2}
+  + \frac{c (b_2 e_1 y_1 - b_1 e_2 y_2)^2}{e_1 e_2}.
+\end{align}
+Every term on the right-hand side is non-negative whenever $c A \le 1$.
+Since $B_\pm$ is real symmetric, non-negativity on $\bR^4$ implies $B_\pm \succeq 0$ on $\bC^4$.
+Finally, substituting $\alpha^2 = \lambda^2 \mu^2 (1+\delta)/\sqrt{d_s}$ and $c = \lambda^2 \mu^2 / (2\sqrt{d_s})$ gives
+\[
+  c A = \frac{\lambda^2 \mu^2}{\sqrt{d_s}}\left(\frac{1}{\alpha^2} + \frac{1}{\gamma^2}\right)
+  = \frac{1}{1+\delta} + \frac{\lambda^2 \mu^2}{\gamma^2 \sqrt{d_s}},
+\]
+so~\eqref{eq:ppt_cond} implies $B_\pm \succeq 0$ and therefore $J_\pm^{T_R} \succeq 0$.
+\end{proof}
+
+\begin{corollary}[Extension to All Higher Dimensions]
+\label{cor:padding}
+If $\cE_0$ on $\bC^D$ is EB, $\cS_{\cE_0,+}$ is PPT across $R : BC$, and $P(\cS_{\cE_0,+}) > 0$ (resp.\ $P^\leftrightarrow(\cS_{\cE_0,+}) > 0$), then for every $d > D$ adding $d - D$ rank-1 orthogonal self-loops $\ketbra{e_r}{e_r}$ on $\bC^d = \bC^D \oplus \bC^{d-D}$ yields an EB channel $\cE$ on $\bC^d$ whose switch $\cS_{\cE,+}$ is PPT and satisfies $P(\cS_{\cE,+}) \ge P(\cS_{\cE_0,+}) > 0$ (resp.\ $P^\leftrightarrow(\cS_{\cE,+}) \ge P^\leftrightarrow(\cS_{\cE_0,+}) > 0$).
+\end{corollary}
+
+\begin{proof}
+The added self-loops have zero overlap with all Kraus operators of $\cE_0$ and with each other, so $J_\pm(\cE)^{T_R} = J_\pm(\cE_0)^{T_R} \oplus \frac{1\pm 1}{2}\sum_{r=1}^{d-D} \ketbra{e_r \otimes e_r}{e_r \otimes e_r} \succeq 0$, while restricting Alice's inputs to $\bC^D$ reproduces $\cS_{\cE_0,+}$ identically.
+\end{proof}
+
+\section{Exact Unassisted Private Capacity Lower Bound}
+\label{sec:p1}
+
+By Devetak's coding theorem~\cite{Devetak05}, the unassisted private classical capacity of any channel $\cN$ obeys $P(\cN) \ge P^{(1)}(\cN) := \sup_{\{p_x, \rho_x\}} \big(\chi_B(\cN) - \chi_E(\cN)\big)$, where $\chi_B$ and $\chi_E$ are the Holevo informations of Bob's output ensemble and Eve's full complementary ensemble, respectively.
+Consider the uniform binary orthogonal mixed input ensemble ($p_0 = p_1 = 1/2$):
+\begin{equation}
+  \label{eq:ensemble}
+  \rho_0 := \frac{1}{d_s}\sum_{i=0}^{d_s-1} \ketbra{0,i}{0,i}_{\mathrm{in}},
+  \qquad
+  \rho_1 := \frac{1}{d_s}\sum_{j=0}^{d_s-1} \ketbra{1,j}{1,j}_{\mathrm{in}}.
+\end{equation}
+
+\begin{lemma}[Exact Branch Traces and Orthogonal-Output Sector Decomposition]
+\label{lem:sector_decomp}
+Let $\cM(\rho) = \sum_\alpha W_\alpha \rho W_\alpha^\dagger$ be a CP map into $\cH_B = \bigoplus_{k=1}^K \cH_k$ with orthogonal projectors $\Pi_k$ ($\sum_k \Pi_k = I_B$), and let $\cM_k(\rho) := \Pi_k \cM(\rho) \Pi_k$ with complementary map $(\cM_k^c(\rho))_{\alpha\beta} := \Tr(\Pi_k W_\alpha \rho W_\beta^\dagger \Pi_k)$.
+If $t_k := \Tr(\cM_k(\rho_0)) = \Tr(\cM_k(\rho_1))$ is independent of $x \in \{0,1\}$ for every $k$, then for unnormalized Holevo information $\chi^{\mathrm{un}}(\{\sigma_x\}) := \frac{1}{2} D(\sigma_0 \| \bar{\sigma}) + \frac{1}{2} D(\sigma_1 \| \bar{\sigma})$ ($\bar{\sigma} = \frac{\sigma_0+\sigma_1}{2}$),
+\begin{equation}
+  \label{eq:sector_lb}
+  \chi^{\mathrm{un}}_B(\cM) - \chi^{\mathrm{un}}_E(\cM) \;\ge\; \sum_{k=1}^K \Big(\chi^{\mathrm{un}}_B(\cM_k) - \chi^{\mathrm{un}}_E(\cM_k)\Big).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For Bob, applying the pinching CPTP map $\cP(\sigma) = \sum_k \Pi_k \sigma \Pi_k$ cannot increase Holevo information (monotonicity of quantum relative entropy~\cite{LR73}), and block-diagonality yields $\chi^{\mathrm{un}}_B(\cM) \ge \chi^{\mathrm{un}}_B(\cP\circ\cM) = \sum_k \chi^{\mathrm{un}}_B(\cM_k)$ because $t_k$ is independent of $x$.
+For Eve, since $\sum_k \Pi_k = I_B$, we have the exact operator identity $\cM^c(\rho_x) = \sum_{k=1}^K \cM_k^c(\rho_x)$ for both $x \in \{0,1\}$ (even when individual Kraus operators $W_\alpha$ have support in multiple $\cH_k$).
+Since $\Tr(\cM_k^c(\rho_x)) = t_k$ is independent of $x$, joint convexity of quantum relative entropy~\cite{LR73} gives
+\[
+  D\Big(\sum_k \cM_k^c(\rho_x) \,\Big\|\, \sum_k \cM_k^c(\bar{\rho})\Big)
+  \;\le\; \sum_{k=1}^K D\big(\cM_k^c(\rho_x) \,\big\|\, \cM_k^c(\bar{\rho})\big),
+\]
+so $\chi^{\mathrm{un}}_E(\cM) \le \sum_{k=1}^K \chi^{\mathrm{un}}_E(\cM_k)$. Subtracting gives~\eqref{eq:sector_lb}.
+\end{proof}
+
+We apply Lemma~\ref{lem:sector_decomp} twice: first to the orthogonal control decomposition $\cS_{\cE,+} = \cN_+ \otimes \ketbra{+}{+}_C + \cN_- \otimes \ketbra{-}{-}_C$, and then inside each branch $\cN_\pm$ to the four orthogonal target sectors $\cH_{\mathrm{in}} \oplus \cH_{\mathrm{out}} \oplus \cH_{\mathrm{mid}} \oplus \cH_{\mathrm{dump}}$.
+
+\paragraph{Verification of equal-trace condition.}
+From~\eqref{eq:Npm} and Lemma~\ref{lem:unique_interference}, for any input $\rho$ we have $\Tr(\cN_\pm(\rho)) = \frac{1}{2} \pm \frac{1}{2}\sum_{a,b} C_{ab} C_{ba} \bra{\phi_b}\rho\ket{\phi_a}\braket{\psi_b}{\psi_a}$.
+On $\rho_0$ and $\rho_1$, $\bra{\phi_{Q_i}}\rho_x\ket{\phi_{P_j}} = 0$ identically (since $\supp\phi_{P_j} \perp \cH_{\mathrm{in},0}$ and $\supp\phi_{Q_i} \perp \cH_{\mathrm{in},1}$), and the only diagonal self-loops overlapping $\cH_{\mathrm{in}}$ are $S^{(0)}_i$ (on $\rho_0$) and $S^{(1)}_j$ (on $\rho_1$), each contributing $\alpha^4$.
+Thus the exact branch traces are equal for $x = 0, 1$:
+\begin{equation}
+  t_+ := \Tr(\cN_+(\rho_0)) = \Tr(\cN_+(\rho_1)) = \frac{1 + \alpha^4}{2},
+  \qquad
+  t_- := \Tr(\cN_-(\rho_0)) = \Tr(\cN_-(\rho_1)) = \frac{1 - \alpha^4}{2}.
+\end{equation}
+
+Tracing all two-step paths $K_a K_b \ket{x,i}_{\mathrm{in}}$ (Step~1 from $\ket{0,i}_{\mathrm{in}}$ is strictly $Q_i$, $S^{(0)}_i$, or $\mathrm{Rem}_0$; Step~1 from $\ket{1,j}_{\mathrm{in}}$ is strictly $P_j$, $S^{(1)}_j$, or $\mathrm{Rem}_1$) gives the exact per-sector weights and bounds on each branch $\sigma \in \{+, -\}$:
+
+\begin{enumerate}[label=\textbf{Sector \arabic*:},leftmargin=5.2em]
+  \item \textbf{Input sector $\cH_{\mathrm{in}}$.}
+  Only $(S^{(x)}_i, S^{(x)}_i)$ lands in $\cH_{\mathrm{in}}$, giving $t^+_{\mathrm{in}}(\rho_0) = t^+_{\mathrm{in}}(\rho_1) = \alpha^4$ and $t^-_{\mathrm{in}}(\rho_0) = t^-_{\mathrm{in}}(\rho_1) = 0$.
+  Bob distinguishes $\cH_{\mathrm{in},0}$ from $\cH_{\mathrm{in},1}$ with zero error ($\chi^{\mathrm{un}}_B = t^\sigma_{\mathrm{in}}$), while Eve obeys $\chi^{\mathrm{un}}_E \le t^\sigma_{\mathrm{in}}$ for a uniform binary ensemble.
+  Hence
+  \begin{equation}
+    \label{eq:delta_in}
+    \Delta_{\mathrm{in}}^\sigma := \chi^{\mathrm{un}}_B(\cN_{\sigma,\mathrm{in}}) - \chi^{\mathrm{un}}_E(\cN_{\sigma,\mathrm{in}}) \;\ge\; 0.
+  \end{equation}
+
+  \item \textbf{Output sector $\cH_{\mathrm{out}}$.}
+  The projected Kraus operators acting on $\cH_{\mathrm{in}}$ split into two disjoint groups:
+  \begin{itemize}[nosep]
+    \item \emph{Group 1 (coherent switched signal):} for $0 \le i,j \le d_s - 1$,
+    \[
+      \Pi_{\mathrm{out}} W^\sigma_{P_j, Q_i}\big|_{\cH_{\mathrm{in}}}
+      = \frac{\lambda\mu s}{2\sqrt{d_s}}\Big(H_{ij}\ketbra{0,j}{0,i} + \sigma \ketbra{1,i}{1,j}\Big),
+      \qquad
+      W^\sigma_{Q_i, P_j} = \sigma W^\sigma_{P_j, Q_i}.
+    \]
+    \item \emph{Group 2 (self-loop flips):} $\Pi_{\mathrm{out}} W^\sigma_{Q_i, S^{(0)}_i}|_{\cH_{\mathrm{in}}} = \frac{s\alpha}{2} \ketbra{1,i}{0,i}$ and $\Pi_{\mathrm{out}} W^\sigma_{P_j, S^{(1)}_j}|_{\cH_{\mathrm{in}}} = \frac{s\alpha}{2} \ketbra{0,j}{1,j}$ (together with the reversed pairs $W^\sigma_{b,a} = \sigma W^\sigma_{a,b}$).
+  \end{itemize}
+  On $\rho_0$, Group~1 maps into $\cH_{\mathrm{out},0}$ with total weight $\mathrm{sig}_1 := \frac{1}{2}(\lambda\mu s)^2$, whereas Group~2 maps into $\cH_{\mathrm{out},1}$ with total weight $w_{\mathrm{flip}} := \frac{1}{2} s^2 \alpha^2 = \mathrm{sig}_1 \frac{1+\delta}{\sqrt{d_s}}$; on $\rho_1$, the roles of $\cH_{\mathrm{out},0}$ and $\cH_{\mathrm{out},1}$ swap.
+  Hence $t^\sigma_{\mathrm{out}}(\rho_0) = t^\sigma_{\mathrm{out}}(\rho_1) = w_{\mathrm{out}} := \mathrm{sig}_1 + w_{\mathrm{flip}}$, and measuring $\{\Pi_{\mathrm{out},0}, \Pi_{\mathrm{out},1}\}$ gives Bob a binary symmetric channel of error rate $p_{\mathrm{err}} := w_{\mathrm{flip}}/w_{\mathrm{out}}$, so $\chi^{\mathrm{un}}_B(\cN_{\sigma,\mathrm{out}}) \ge w_{\mathrm{out}}(1 - h_2(p_{\mathrm{err}}))$, where $h_2(p) := -p\log_2 p - (1-p)\log_2(1-p)$.
+
+  Crucially, for Eve's complementary state $\cN_{\sigma,\mathrm{out}}^c(\rho_x)$:
+  \begin{enumerate}[label=(\alph*),nosep]
+    \item Because Group~1 and Group~2 map $\rho_x$ into \emph{orthogonal} subspaces ($\cH_{\mathrm{out},0} \perp \cH_{\mathrm{out},1}$), all Group~1--Group~2 cross-terms vanish identically: $\cN_{\sigma,\mathrm{out}}^c(\rho_x) = E^{(1)}_\sigma(\rho_x) \oplus E^{(2)}_\sigma(\rho_x)$.
+    \item Within Group~1, orthogonality of $\{\ket{0,j}_{\mathrm{out}}\}$ and $\{\ket{1,i}_{\mathrm{out}}\}$ together with $H_{ij}^2 = 1$ gives
+    \begin{align*}
+      \Tr\!\Big((\Pi_{\mathrm{out}} W^\sigma_{P_j, Q_i}) \rho_0 (\Pi_{\mathrm{out}} W^\sigma_{P_{j'}, Q_{i'}})^\dagger\Big)
+      &= \frac{\lambda^2 \mu^2 s^2}{4 d_s^2} H_{ij} H_{i'j'} \delta_{ii'}\delta_{jj'}
+      = \frac{\lambda^2 \mu^2 s^2}{4 d_s^2}\delta_{ii'}\delta_{jj'} \\
+      &= \Tr\!\Big((\Pi_{\mathrm{out}} W^\sigma_{P_j, Q_i}) \rho_1 (\Pi_{\mathrm{out}} W^\sigma_{P_{j'}, Q_{i'}})^\dagger\Big),
+    \end{align*}
+    and similarly for $(Q_i, P_j)$ since $W^\sigma_{Q_i, P_j} = \sigma W^\sigma_{P_j, Q_i}$.
+    Therefore $E^{(1)}_\sigma(\rho_0) = E^{(1)}_\sigma(\rho_1)$ \emph{identically}, so Group~1 leaks \textbf{exact zero information} to Eve: $\chi^{\mathrm{un}}_E(E^{(1)}_\sigma) = 0$!
+    \item Group~2 has trace $w_{\mathrm{flip}}$ on both $\rho_0$ and $\rho_1$, so $\chi^{\mathrm{un}}_E(E^{(2)}_\sigma) \le w_{\mathrm{flip}}$.
+  \end{enumerate}
+  Putting $w := \frac{1+\delta}{\sqrt{d_s}}$ yields
+  \begin{equation}
+    \label{eq:delta_out}
+    \Delta_{\mathrm{out}}^\sigma \;\ge\; w_{\mathrm{out}}\big(1 - h_2(p_{\mathrm{err}})\big) - w_{\mathrm{flip}}
+    = \mathrm{sig}_1 \left[ 1 - (1 + w) h_2\!\left(\frac{w}{1+w}\right) \right].
+  \end{equation}
+  In the limit $\delta \to 0$, $1 - (1 + d_s^{-1/2}) h_2(\frac{1}{1+\sqrt{d_s}}) > 0 \iff d_s > 11.5838\dots$, giving the sharp integer Hadamard threshold $d_s \ge 12$ (Figure~\ref{fig:overview}(b)).
+
+  \item \textbf{Midpoint sector $\cH_{\mathrm{mid}} = \cH_{m_1} \oplus \cH_{m_2}$.}
+  Bob measures $\{\Pi_{m_1}, \Pi_{m_2}\}$.
+  On $\rho_0$, the paths $(L_{1,j}, Q_i)$ and $(Q_i, S^{(0)}_i)$ land in $\cH_{m_1}$ with total weight $w_{\mathrm{mid,good}} = \frac{1}{2}(\gamma^2 + \alpha^2)\lambda^2 s^2$, while the only wrong-key path $(P_j, Q_i)|_{m_2}$ lands in $\cH_{m_2}$ with weight $w_{\mathrm{mid,bad}} = \frac{1}{2}(\lambda^2 \mu s)^2$.
+  On $\rho_1$, $(L_2, P_j)$ and $(P_j, S^{(1)}_j)$ land in $\cH_{m_2}$ with the exact same weight $w_{\mathrm{mid,good}}$, and $(Q_i, P_j)|_{m_1}$ lands in $\cH_{m_1}$ with weight $w_{\mathrm{mid,bad}}$.
+  Setting $w_{\mathrm{mid}} := w_{\mathrm{mid,good}} + w_{\mathrm{mid,bad}}$, we have $\chi^{\mathrm{un}}_B(\cN_{\sigma,\mathrm{mid}}) \ge w_{\mathrm{mid}}(1 - h_2(w_{\mathrm{mid,bad}}/w_{\mathrm{mid}}))$ and $\chi^{\mathrm{un}}_E(\cN_{\sigma,\mathrm{mid}}) \le w_{\mathrm{mid}}$, hence
+  \begin{equation}
+    \label{eq:delta_mid}
+    \Delta_{\mathrm{mid}}^\sigma \;\ge\; -w_{\mathrm{mid}} \, h_2\!\left(\frac{w_{\mathrm{mid,bad}}}{w_{\mathrm{mid}}}\right).
+  \end{equation}
+  Note that $w_{\mathrm{mid,bad}}/w_{\mathrm{mid}} = \mathcal{O}(\lambda^2)$, so $|\Delta_{\mathrm{mid}}^\sigma| = \mathcal{O}(\lambda^2 \log(1/\lambda)\,\mathrm{sig}_1)$ can be made arbitrarily small relative to $\mathrm{sig}_1$ by taking $\lambda$ small!
+
+  \item \textbf{Dump sector $\cH_{\mathrm{dump}} = \cH_{z_0} \oplus \cH_{z_1}$.}
+  Bob measures $\{\ketbra{z_0}{z_0}, \ketbra{z_1}{z_1}\}$.
+  Because $O_{1,i} Q_i$, $\mathrm{Rem}_0 S^{(0)}_i$, and $Z_0 \mathrm{Rem}_0$ all preserve key $0 \to \ket{z_0}$ (and symmetrically $O_{0,j} P_j$, $\mathrm{Rem}_1 S^{(1)}_j$, and $Z_1 \mathrm{Rem}_1$ preserve key $1 \to \ket{z_1}$), the \emph{only} wrong-key paths into $\cH_{\mathrm{dump}}$ are $(\mathrm{Rem}_1, Q_i)$ (mapping $\rho_0 \to \ket{z_1}$) and $(\mathrm{Rem}_0, P_j)$ (mapping $\rho_1 \to \ket{z_0}$).
+  By~\eqref{eq:rem0}--\eqref{eq:rem1}, $\Pi_{m_1}(\sum_{j,\nu}\mathrm{Rem}_{1,j,\nu}^\dagger \mathrm{Rem}_{1,j,\nu})\Pi_{m_1} = \delta_m \Pi_{m_1}$ and $\bra{m_2}(\sum_k \mathrm{Rem}_{0,k}^\dagger \mathrm{Rem}_{0,k})\ket{m_2} = \delta_m$.
+  Since $\|\ket{f_i}\|^2 = 1$, both wrong-key dump probabilities equal $w_{z,\mathrm{bad}} := \frac{1}{2}\delta_m \lambda^2 s^2$.
+  Furthermore, the total dump trace on both branches equals
+  \[
+    t_{\mathrm{dump}}^+ = t_+ - \alpha^4 - w_{\mathrm{out}} - w_{\mathrm{mid}}
+    = \frac{1 - \alpha^4}{2} - w_{\mathrm{out}} - w_{\mathrm{mid}}
+    = t_{\mathrm{dump}}^- < \frac{1}{2}.
+  \]
+  Because $f(t) := t \, h_2(b/t)$ has derivative $f'(t) = \log_2(t/(t-b)) > 0$ for all $t > b > 0$, $f$ is strictly increasing in $t$, and therefore
+  \begin{equation}
+    \label{eq:delta_dump}
+    \Delta_{\mathrm{dump}}^\sigma \;\ge\; -t_{\mathrm{dump}}^\sigma \, h_2\!\left(\frac{w_{z,\mathrm{bad}}}{t_{\mathrm{dump}}^\sigma}\right)
+    \;\ge\; -\frac{1}{2} h_2(2 w_{z,\mathrm{bad}}) = -\frac{1}{2} h_2\big(\delta_m \lambda^2 s^2\big).
+  \end{equation}
+  Since $\delta_m \lambda^2 s^2 = \mathcal{O}(s^2\,\mathrm{sig}_1)$, $|\Delta_{\mathrm{dump}}^\sigma| = \mathcal{O}(s^2 \log(1/s)\,\mathrm{sig}_1)$ can be made arbitrarily small relative to $\mathrm{sig}_1$ by taking $s$ small!
+\end{enumerate}
+
+Combining Lemma~\ref{lem:sector_decomp} with~\eqref{eq:delta_in}--\eqref{eq:delta_dump} across both control branches $\sigma \in \{+,-\}$ yields the exact unconditional private-capacity lower bound
+\begin{align}
+  \label{eq:master_p1}
+  P(\cS_{\cE,+}) \;\ge\; P^{(1)}(\cS_{\cE,+}) \;\ge\;
+  2\Bigg[
+    &\mathrm{sig}_1\!\left(1 - (1+w)h_2\!\left(\frac{w}{1+w}\right)\right) \nonumber\\
+    &- w_{\mathrm{mid}}\,h_2\!\left(\frac{w_{\mathrm{mid,bad}}}{w_{\mathrm{mid}}}\right)
+    - \frac{1}{2} h_2\big(\delta_m \lambda^2 s^2\big)
+  \Bigg].
+\end{align}
+
+\begin{proof}[Proof of Theorems~\ref{thm:D63} and~\ref{thm:D83}]
+By Gibbs' inequality $D_{\mathrm{KL}}((p,1-p)\|(a,1-a)) \ge 0$, for every $p, a \in (0,1)$,
+\begin{equation}
+  \label{eq:gibbs}
+  h_2(p) \;\le\; p \log_2(1/a) + (1-p)\log_2(1/(1-a)).
+\end{equation}
+For dyadic anchors $a = 2^{-k}$ ($k \in \mathbb{N}_{\ge 1}$), $\log_2(1/a) = k$ and $\log_2(1/(1-2^{-k})) = \ln(1 + (2^k - 1)^{-1})/\ln 2 \le ((2^k - 1)\ln 2)^{-1}$.
+Using the elementary monotone series $\ln q = 2\sum_{m=0}^\infty \frac{x^{2m+1}}{2m+1}$ ($x = \frac{q-1}{q+1} \in (0,1)$) together with $2 = (4/3)^2(9/8)$, $\log_2(125/28) = 2 + \ln(125/112)/\ln 2$, and $\log_2 5 = 2 + \ln(5/4)/\ln 2$, exact rational arithmetic certifies:
+\begin{itemize}[nosep]
+  \item $\ln 2 > \frac{693147}{10^6}$,
+  \item $\log_2(1000/224) \le \frac{2158431}{10^6}$, $\log_2(1000/776) \le \frac{22867}{62500}$,
+  \item $\log_2 5 \le \frac{580483}{250000}$, $\log_2(5/4) \le \frac{321929}{10^6}$.
+\end{itemize}
+
+\textbf{Theorem~\ref{thm:D63} ($D = 63$, $d_s = 12$, $H_{12}$).}
+Choose $\lambda = \frac{1}{200}$, $\mu = \frac{1}{4}$, $s = \frac{1}{200}$, $\delta = \frac{1}{5000}$, $\kappa = \frac{5}{4}$.
+Bracketing $\frac{34641}{10000} < \sqrt{12} < \frac{34642}{10000}$ (verified by squaring), every bound in~\eqref{eq:domain}, \eqref{eq:ppt_cond}, and~\eqref{eq:master_p1} is monotone in $\sqrt{12}$ (noting $\frac{d}{dw}[1 - (1+w)h_2(\frac{w}{1+w})] = -\log_2(1 + 1/w) < 0$ and $t \mapsto t h_2(b/t)$ is increasing).
+Replacing $\sqrt{12}$ conservatively by $r_L = \frac{34641}{10000}$ gives $\gamma^2 > 0.9374$, $a_0 > 0.9999$, $\mathrm{sch}_0 > 3.90 \times 10^{-7}$, and PPT left-hand side $\le 0.999801 < 1$.
+Evaluating~\eqref{eq:master_p1} with anchors $a_{\mathrm{out}} = 224/1000$, $k_{\mathrm{mid}} = 19$, and $k_z = 50$ certifies
+\[
+  P^{(1)}(\cS_{\cE,+}) \;\ge\; 3.43987 \times 10^{-13} \;>\; 3.439 \times 10^{-13} \;>\; 0
+\]
+(corresponding to $+0.008806\,\mathrm{sig}$, where $\mathrm{sig} = 2\,\mathrm{sig}_1 = (\lambda\mu s)^2 = 3.90625 \times 10^{-11}$, with 80-digit \texttt{mpmath} yielding $3.4413 \times 10^{-13}$).
+Corollary~\ref{cor:padding} extends this to every $d \ge 63$.
+
+\textbf{Theorem~\ref{thm:D83} ($D = 83$, $d_s = 16$, $H_{16}$).}
+Choose $\lambda = \frac{1}{50}$, $\mu = \frac{1}{4}$, $s = \frac{1}{100}$, $\delta = \frac{1}{500}$, $\kappa = \frac{5}{4}$.
+Because $\sqrt{16} = 4 \in \mathbb{Z}$, all squared weights $(\alpha^2, \gamma^2, a_0, b_0, \delta_m)$ and all entries of $H_{16}/4$ lie in $\bQ$.
+Since $J(\cE) = \sum_a \ketbra{\phi_a}{\phi_a} \otimes \ketbra{\psi_a}{\psi_a}$ depends on the remainder operators only through the rational sum $\sum_k \mathrm{Rem}_{0,k}^\dagger \mathrm{Rem}_{0,k} = \mathrm{Rem}_0 \in \bQ^{83 \times 83}$ (and similarly $\mathrm{Rem}_1 \in \bQ^{83 \times 83}$), and $J_\pm(\cE)$ are quadratic polynomial functions of $J(\cE)$ ($A = J(\cE \circ \cE)$ and $B^{T_R} = J(\cE)^{T_1} F J(\cE)^{T_1}$), both $J(\cE)$ and $J(\cS_{\cE,+})$ have strictly rational entries.
+Here $\gamma^2 > 0.9374$, $a_0 > 0.9998$, $\mathrm{sch}_0 > 1.56 \times 10^{-6}$, PPT left-hand side $= 0.998011 < 1$, and evaluating~\eqref{eq:master_p1} with anchors $a_{\mathrm{out}} = 1/5$, $k_{\mathrm{mid}} = 15$, and $k_z = 42$ certifies
+\[
+  P^{(1)}(\cS_{\cE,+}) \;\ge\; 2.10953 \times 10^{-10} \;>\; 2.109 \times 10^{-10} \;>\; 0
+\]
+($+0.08438\,\mathrm{sig}$, where $\mathrm{sig} = 2.5 \times 10^{-9}$; 80-digit \texttt{mpmath} yields $2.1099 \times 10^{-10}$).
+\end{proof}
+
+\section{Two-Way Private Capacity at \texorpdfstring{$D = 13$ ($d_s = 2$)}{D = 13 (d\_s = 2)}}
+\label{sec:twoway}
+
+\begin{proof}[Proof of Theorem~\ref{thm:D13}]
+Instantiate the $D = 5d_s + 3$ construction at $d_s = 2$ ($D = 13$, $H_2$, $24$ rank-1 Kraus operators) with $\lambda = \frac{1}{100}$, $\mu = \frac{1}{4}$, $s = \frac{1}{100}$, $\delta = \frac{1}{100}$, $\kappa = \frac{5}{4}$.
+Bracketing $\frac{1414}{1000} < \sqrt{2} < \frac{1415}{1000}$, we obtain $\gamma^2 > 0.9374$, $a_0 > 0.9998$, $\mathrm{sch}_0 > 1.56 \times 10^{-6}$, and PPT left-hand side $\le 0.990104 < 1$, so $\cS_{\cE,+}$ is PPT across $R : BC$ by Theorem~\ref{thm:ppt}.
+
+To certify $P^\leftrightarrow(\cS_{\cE,+}) > 0$, consider the following $4$-copy advantage-distillation protocol using two-way authenticated public classical communication:
+\begin{enumerate}[nosep]
+  \item Alice draws a uniform random key bit $X \in \{0,1\}$ and sends $\rho_X^{\otimes 4}$ (where $\rho_0, \rho_1$ are given by~\eqref{eq:ensemble} at $d_s = 2$) through four independent uses of $\cS_{\cE,+}$.
+  \item On each use $r \in \{1,2,3,4\}$, Bob measures $\{\Pi_{\mathrm{out},0}, \Pi_{\mathrm{out},1}, I - \Pi_{\mathrm{out}}\}$ on $B_r$ (and $\{\ketbra{+}{+}, \ketbra{-}{-}\}$ on $C_r$).
+  \item Bob publicly announces \textsc{accept} if and only if all four uses landed in $\cH_{\mathrm{out}}$ \emph{and} all four measured key outcomes $(y_1,y_2,y_3,y_4) \in \{0,1\}^4$ are identical (either $(0,0,0,0)$ or $(1,1,1,1)$), without revealing which of the two occurred.
+\end{enumerate}
+Conditioned on $X$ and \textsc{accept}, Bob's output bit $Y \in \{0,1\}$ matches $X$ if and only if all four uses occurred via Group~1 (probability $(2\,\mathrm{sig}_1)^4$) and flips $X$ if and only if all four uses occurred via Group~2 (probability $(2 w_{\mathrm{flip}})^4$).
+Thus the acceptance probability $p_{\mathrm{acc}} = (2\,\mathrm{sig}_1)^4 + (2 w_{\mathrm{flip}})^4 > 0$ is independent of $X$, and conditioned on \textsc{accept} Bob sees a binary symmetric channel of error rate
+\[
+  p_4 = \frac{w^4}{1 + w^4}, \qquad w = \frac{1+\delta}{\sqrt{2}} < \frac{101/100}{1414/1000} =: w_U.
+\]
+For Eve, Bob's projective measurement destroys coherence between $(0,0,0,0)$ and $(1,1,1,1)$ (and Group~1 and Group~2 Kraus indices are already mutually orthogonal).
+Hence Eve's conditional state given $X$ and \textsc{accept} is $(1-p_4)(\sigma^{(1)}_E)^{\otimes 4} \oplus p_4 (\sigma^{(2)}_{E,X})^{\otimes 4}$, where $\sigma^{(1)}_E$ is \emph{independent} of $X$ by Section~\ref{sec:p1} (Sector~2(b)).
+Therefore $\chi(X : E \mid \textsc{accept}) \le p_4$, and applying Devetak--Winter one-way privacy amplification~\cite{DW05,HHHO05} to accepted $4$-copy blocks yields
+\[
+  P^\leftrightarrow(\cS_{\cE,+}) \;\ge\; \frac{p_{\mathrm{acc}}}{4}\big(1 - h_2(p_4) - p_4\big).
+\]
+With $p_4 < p_{4,U} := w_U^4 / (1 + w_U^4) < 0.20655$ and Gibbs anchor $a = 1/5$, exact rational arithmetic certifies $1 - h_2(p_4) - p_4 > 0.05844 > 0$, proving $P^\leftrightarrow(\cS_{\cE,+}) > 0$.
+Corollary~\ref{cor:padding} extends this to every $d \ge 13$.
+\end{proof}
+
+\section{Formal Verification in Lean 4 and Independent Audits}
+\label{sec:verification}
+
+To eliminate any possibility of algebraic, sign, indexing, or floating-point error, every step of our construction and theorems is verified at four independent levels in the companion repository:
+\begin{enumerate}[nosep]
+  \item \textbf{Standalone pure Lean 4 (\texttt{v4.33.1}, \texttt{lean/PPTSwitchPrivateCapacity.lean}):} Zero external dependencies (no Mathlib), zero custom axioms, zero \texttt{sorry}, and zero \texttt{native\_decide}. The Lean kernel verifies:
+  (i)~exact entrywise $\pm 1$ and row/column orthogonality of $H_2$, $H_{12}$, and $H_{16}$;
+  (ii)~the exhaustive $12 \times 12$ Kraus-family unique-interference theorem (\texttt{unique\_cross\_family\_interference}) and disjointness of self-loop supports from $\{P,Q\}$;
+  (iii)~the cleared-denominator algebraic $4 \times 4$ PPT sum-of-squares identity and non-negativity (\texttt{ppt\_4x4\_nonneg}) and the $2 \times 2$ Schur-complement Cholesky identity (\texttt{schur\_2x2\_nonneg});
+  (iv)~exact rational Taylor-series certificates for $\ln 2$ and all Gibbs anchor logarithms; and
+  (v)~strict positivity of all TP, Schur, PPT, and private-capacity inequalities for Theorems~\ref{thm:D63}, \ref{thm:D83}, and~\ref{thm:D13}.
+  \item \textbf{80-digit \texttt{mpmath} and 60-digit full-space check:} Recomputes all bounds to 80 decimal digits and verifies the exact full $169 \times 169$ partial transposes $J_\pm^{T_R}$ at $D = 13$ to 60 digits ($\mathrm{TP\_err} < 10^{-58}$, $\min\lambda(J_\pm^{T_R}) > -10^{-55}$, smallest nonzero eigenvalue $+3.91 \times 10^{-14}$).
+  \item \textbf{Direct Kraus-level sector audit (no analytic shortcut):} Explicitly constructs all $m^2$ switched Kraus operators $W^\pm_{ab}$ for $D \in \{13, 63, 83\}$, confirms exhaustively that $\{P_j, Q_i\}$ is the unique off-diagonal interfering family, checks exact trace preservation ($\le 3.3 \times 10^{-16}$), verifies $t_\pm = (1 \pm \alpha^4)/2$ and all sector weights to $10^{-12}$ relative accuracy, and directly computes Eve's Gram-matrix Holevo information $\chi_E^{\mathrm{un}}(\cN_{\pm,\mathrm{out}})$ confirming $\chi_E^{\mathrm{un}}(\cN_{\pm,\mathrm{out}}) = w_{\mathrm{flip}}$ to $10^{-11}$ relative accuracy.
+  \item \textbf{Full-space dense eigenvalue checks:} Computes all eigenvalues of the full $3969 \times 3969$ partial-transpose matrices $J_\pm^{T_R}$ at $D = 63$ and all $6889 \times 6889$ eigenvalues at $D = 83$, confirming $\min\lambda(J_\pm^{T_R}) \ge -10^{-15}$ throughout.
+\end{enumerate}
+
+\section{Discussion and Open Questions}
+\label{sec:discussion}
+
+Our construction establishes $3 \le d_{\min} \le 63$ (and $3 \le d_{\min}^\leftrightarrow \le 13$), showing that PPT entanglement-breaking quantum SWITCH channels with positive unassisted private capacity exist in every dimension $d \ge 63$.
+Two structural features explain why $d_s = 12$ ($D = 63$) is sharp within the single-relay $D = 5d_s + 3$ Hadamard ansatz:
+\begin{itemize}[nosep]
+  \item Replacing the square Hadamard twist $H_{d_s}$ by a rectangular flat tight frame $H \in \bC^{d_2 \times d_1}$ ($|H_{ij}| = 1$) gives singular value $\sqrt{\max(d_1,d_2)}$ and forces the geometric mean of the two key-flip rates to satisfy $\sqrt{w_0 w_1} \ge 1/\sqrt{\min(d_1, d_2)}$, so $\min(d_1, d_2) \ge 12$ is still required.
+  \item Allowing asymmetric self-loop weights ($w_0 = r/\sqrt{d_s}$, $w_1 = 1/(r\sqrt{d_s})$) and arbitrary input priors $(p_0, 1-p_0)$ still yields negative one-way private information for all $d_s \le 11$.
+\end{itemize}
+
+Closing the remaining finite gap $3 \le d_{\min} \le 63$ is a natural open challenge.
+One promising direction is to replace the single-letter binary Hadamard twist by either (a)~multi-block or higher-alphabet ($q$-ary key) private-bit twists embedded into a shared midpoint space, or (b)~coherent low-dimensional Horodecki pdit shields (which achieve $P^{(1)} > 0$ already on $4 \times 4$ bipartite systems~\cite{HHHO05,HHHO09}) once a mechanism is found to suppress the $\mathcal{O}(s^2)$ dump drag that obstructs naive direct relays.
+Conversely, whether any $d = 3$ or $d = 4$ entanglement-breaking channel can produce a PPT switch with $P(\cS_{\cE,+}) > 0$ (or even $P^\leftrightarrow(\cS_{\cE,+}) > 0$) remains completely open.
+
+\bibliographystyle{unsrt}
+\bibliography{refs}
+
+\end{document}
