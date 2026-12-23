@@ -1,6 +1,6 @@
 # Positive Unassisted Private Capacity from a PPT Entanglement-Breaking Quantum SWITCH
 
-**Author:** BrightBurrow Labs ([https://brightburrowlabs.com](https://brightburrowlabs.com), `support@brightburrow.org`)  
+**Author:** BrightBurrow Labs ([https://brightburrowlabs.com](https://brightburrowlabs.com), `research@brightburrowlabs.com`)  
 **Zenodo Archive (v1.2.0):** [https://doi.org/10.5281/zenodo.25546689](https://doi.org/10.5281/zenodo.25546689) (Concept DOI: [https://doi.org/10.5281/zenodo.25543408](https://doi.org/10.5281/zenodo.25543408))  
 **GitHub Repository:** [https://github.com/brightburrow/ppt-switch-private-capacity](https://github.com/brightburrow/ppt-switch-private-capacity)
 

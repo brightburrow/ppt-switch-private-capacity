@@ -5,7 +5,7 @@ type: software
 authors:
   - name: "BrightBurrow Labs"
     website: "https://brightburrowlabs.com"
-    email: "support@brightburrow.org"
+    email: "research@brightburrowlabs.com"
 license: MIT
 version: "1.2.0"
 date-released: "2026-12-22"
